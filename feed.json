@@ -1,0 +1,10 @@
+{
+  "diagnostic": true,
+  "status": {
+    "fixtures": "HTTP 403",
+    "results": "HTTP 403",
+    "table": "HTTP 403",
+    "stats": "HTTP 403",
+    "referees": "HTTP 403"
+  }
+}
