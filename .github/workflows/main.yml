@@ -1,0 +1,47 @@
+name: Refresh Full-Time
+on:
+  workflow_dispatch:
+  push:
+    paths: ['*.mjs', '.github/workflows/main.yml']
+  schedule:
+    - cron: '*/15 10-19 * * 0'
+      timezone: Europe/London
+    - cron: '0 20 * * 0'
+      timezone: Europe/London
+    - cron: '0 */2 * * 1-3'
+      timezone: Europe/London
+    - cron: '0 0-20/2 * * 4'
+      timezone: Europe/London
+    - cron: '15 20 * * 4'
+      timezone: Europe/London
+    - cron: '0 */6 * * 5,6'
+      timezone: Europe/London
+permissions:
+  contents: write
+concurrency:
+  group: league-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check public league access
+        if: hashFiles('refresh.mjs') == ''
+        run: |
+          curl -fLsS --max-time 30 'https://fulltime.thefa.com/index.html?league=222911' -o /tmp/league.html
+          grep -i '<title>' /tmp/league.html | head -c 160
+          grep -qi 'Grimsby' /tmp/league.html
+      - name: Refresh and validate league data
+        if: hashFiles('refresh.mjs') != ''
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --no-save linkedom@0.18.12
+          node refresh.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add feed.json
+          git diff --cached --quiet || (git commit -m 'Refresh public league statistics' && git push)
